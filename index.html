@@ -1,9 +1,25 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>CSV Import Check · Universal format for Koinly</title>
 <link rel="canonical" href="https://vl-automation.github.io/csv-import-check/">
 <meta name="description" content="Check Koinly Universal CSV headers, dates and amounts locally. See examples for deposits, withdrawals and trades, including when to use Date.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CSV Import Check · Universal format for Koinly">
+<meta property="og:description" content="Check Koinly Universal CSV headers, dates and amounts locally. See examples for deposits, withdrawals and trades, including when to use Date.">
+<meta property="og:image" content="https://vl-automation.github.io/og-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://vl-automation.github.io/og-preview.png">
 <style>
+.topbar{background:white;border-bottom:1px solid #cad7d1}
+.topnav{max-width:930px;margin:auto;padding:10px 5vw;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px}
+.brand{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;letter-spacing:-.4px;text-decoration:none;color:#172f31}
+.logo{width:28px;height:28px;flex-shrink:0}
+.nav-links{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.nav-links a{text-decoration:none;font-weight:600;padding:5px 8px;border-radius:7px;color:#43585b}
+.nav-links a:hover{background:#e9f2ee;color:#172f31}
+.nav-links a[aria-current=page]{background:#ddf2ea;color:#046652}
 .guide h2{font-size:clamp(21px,3vw,26px);line-height:1.25;letter-spacing:-.025em}
 .guide p{max-width:74ch;margin:12px 0}
 .guide code{background:#edf5f1;color:#075849;padding:2px 4px;border-radius:4px}
@@ -11,13 +27,24 @@
 .guide dl{display:grid;grid-template-columns:auto 1fr;gap:10px 20px}
 .guide dt{font-weight:650;color:#075849}.guide dd{margin:0}
 .guide h3{font-size:17px;margin:20px 0 6px}
-@media(max-width:540px){.guide dl{grid-template-columns:1fr;gap:2px}.guide dd{margin-bottom:10px}.guide .sample{font-size:13px}}
-*{box-sizing:border-box}body{margin:0;background:#f4f6f3;color:#172f31;font:16px/1.55 system-ui}main{max-width:930px;margin:auto;padding:25px 5vw 50px}header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;padding-bottom:18px;border-bottom:1px solid #cad7d1}small,strong{color:#046652}h1{font-size:clamp(34px,5vw,52px);letter-spacing:-.045em;line-height:1.08;margin:36px 0 12px}p{max-width:660px;color:#43585b}button,a{font:inherit;color:#075849;font-weight:600}button{padding:12px 19px;background:white;border:1px solid #8caea2;border-radius:9px;cursor:pointer}button:first-child{background:#095a4c;color:white}button:hover{box-shadow:0 0 0 3px #b1e9cf}section{margin:26px 0;padding:20px;background:white;border-radius:14px;border:1px solid #d5dfda}h2{font-size:20px;margin:0 0 8px}article{padding:12px 0;border-top:1px solid #d5dfda;overflow-wrap:anywhere}b{color:#994617}footer{font-size:14px;color:#455e60}summary{cursor:pointer}code{overflow-wrap:anywhere}nav{margin:22px 0 10px}
+@media(max-width:540px){.guide dl{grid-template-columns:1fr;gap:2px}.guide dd{margin-bottom:10px}.guide .sample{font-size:13px}.nav-links{width:100%}.nav-links a{padding:4px 7px;font-size:12px}}
+*{box-sizing:border-box}body{margin:0;background:#f4f6f3;color:#172f31;font:16px/1.55 system-ui}main{max-width:930px;margin:auto;padding:22px 5vw 50px}header,nav.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;padding-bottom:16px;border-bottom:1px solid #cad7d1}small,strong{color:#046652}h1{font-size:clamp(32px,5vw,50px);letter-spacing:-.045em;line-height:1.08;margin:30px 0 12px}p{max-width:660px;color:#43585b}button,a{font:inherit;color:#075849;font-weight:600}button{padding:12px 19px;background:white;border:1px solid #8caea2;border-radius:9px;cursor:pointer}button:first-child{background:#095a4c;color:white}button:hover{box-shadow:0 0 0 3px #b1e9cf}section{margin:26px 0;padding:20px;background:white;border-radius:14px;border:1px solid #d5dfda}h2{font-size:20px;margin:0 0 8px}article{padding:12px 0;border-top:1px solid #d5dfda;overflow-wrap:anywhere}b{color:#994617}footer{font-size:14px;color:#455e60}summary{cursor:pointer}code{overflow-wrap:anywhere}nav.controls{margin:22px 0 10px}
 </style>
+<div class="topbar"><nav class="topnav" aria-label="Primary">
+<a class="brand" href="https://vl-automation.github.io/"><svg class="logo" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#12364b"/><path d="M7 11l8 15 14-17M19 27l9-11" stroke="#80efd2" stroke-width="3.5" fill="none"/></svg>VL Automation</a>
+<div class="nav-links">
+<a href="https://vl-automation.github.io/">Hub</a>
+<a href="https://vl-automation.github.io/ap-3way-match-validator/">3-Way Match</a>
+<a href="https://vl-automation.github.io/pdf-catalog-validator/">PDF Catalog</a>
+<a href="https://vl-automation.github.io/crypto-payout-reconciler/">Crypto Payouts</a>
+<a href="https://vl-automation.github.io/csv-import-check/" aria-current="page">CSV Check</a>
+<a href="https://github.com/vl-automation/csv-import-check" rel="noreferrer">GitHub ↗</a>
+</div>
+</nav></div>
 <main><header><strong>▥ &nbsp; CSV Import Check</strong><small>Local processing · No login</small></header>
 <h1>Check your CSV before import.</h1>
 <p>Find missing currencies, invalid dates and mismatched columns in the Universal CSV format for Koinly. Your file stays in this tab.</p>
-<nav><button id=choose>Choose CSV</button><button id=demo>Try sample data</button><button id=clearBtn>Clear</button></nav>
+<nav class="controls"><button id=choose>Choose CSV</button><button id=demo>Try sample data</button><button id=clearBtn>Clear</button></nav>
 <input hidden id=file type=file accept=".csv,text/csv"><small>UTF-8 · comma-separated · up to 2 MB and 10,000 records</small>
 <section aria-live=polite><h2 id=status>Ready for a file</h2><div id=result>Try six fictional transactions to see how the report works.</div></section>
 <section class="guide" aria-labelledby="date-help">
