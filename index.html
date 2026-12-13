@@ -1,0 +1,67 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>CSV Import Check · Universal format for Koinly</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f3;color:#172f31;font:16px/1.55 system-ui}main{max-width:930px;margin:auto;padding:25px 5vw 50px}header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;padding-bottom:18px;border-bottom:1px solid #cad7d1}small,strong{color:#046652}h1{font-size:clamp(34px,5vw,52px);letter-spacing:-.045em;line-height:1.08;margin:36px 0 12px}p{max-width:660px;color:#43585b}button,a{font:inherit;color:#075849;font-weight:600}button{padding:12px 19px;background:white;border:1px solid #8caea2;border-radius:9px;cursor:pointer}button:first-child{background:#095a4c;color:white}button:hover{box-shadow:0 0 0 3px #b1e9cf}section{margin:26px 0;padding:20px;background:white;border-radius:14px;border:1px solid #d5dfda}h2{font-size:20px;margin:0 0 8px}article{padding:12px 0;border-top:1px solid #d5dfda;overflow-wrap:anywhere}b{color:#994617}footer{font-size:14px;color:#455e60}summary{cursor:pointer}code{overflow-wrap:anywhere}nav{margin:22px 0 10px}
+</style>
+<main><header><strong>▥ &nbsp; CSV Import Check</strong><small>Local processing · No login</small></header>
+<h1>Check your CSV before import.</h1>
+<p>Find missing currencies, invalid dates and mismatched columns in the Universal CSV format for Koinly. Your file stays in this tab.</p>
+<nav><button id=choose>Choose CSV</button><button id=demo>Try sample data</button><button id=clearBtn>Clear</button></nav>
+<input hidden id=file type=file accept=".csv,text/csv"><small>UTF-8 · comma-separated · up to 2 MB and 10,000 records</small>
+<section aria-live=polite><h2 id=status>Ready for a file</h2><div id=result>Try six fictional transactions to see how the report works.</div></section>
+<details><summary>Which columns do I need?</summary><p>Use these exact headers. For a deposit fill the received pair, for a withdrawal the sent pair, and for a trade both. Use gross amounts with a decimal point.</p><code>Date,Sent Amount,Sent Currency,Received Amount,Received Currency</code><p>Dates use YYYY-MM-DD HH:mm:ss. Optional fee pairs are checked. Other optional fields, token identities, tax treatment and economic meaning are outside this check.</p></details>
+<section><h2>Different export format?</h2>Request a local converter for one export version. Proposed pilot price USD 25, subject to availability and agreement. No charge or commitment. Include only the source name and version. Never attach transaction files or keys.<p><a href="mailto:fishvl858@gmail.com?subject=CSV%20converter%20request&body=Source%20name%3A%20%0AVersion%3A%20">Request a converter by email ↗</a></p><small>fishvl858@gmail.com</small></section>
+<footer>Independent tool · Not affiliated with Koinly. A clean check does not guarantee an import. No wallet connection, uploads or tracking scripts. Email opens separately.</footer></main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id), file=el('file'), result=el('result'), title=el('status');
+const required=['Date','Sent Amount','Sent Currency','Received Amount','Received Currency'];
+const example=required.join(',')+',Description\n'+
+'2026-10-10 12:10:00,,,3.00,USDC,"Local, example"\n2026-10-11 12:10:00,1.00,ETH,,,Withdrawal\n2026-10-12 12:10:00,9,USDC,8,USDT,Swap\n2026-02-30 00:00:00,,,3,USDC,Date error\n2026-10-13 12:00:00,2,,,,Missing currency\n2026-10-14 12:00:00,,,"2,34",USDC,Decimal';
+function rows(s){
+s=s.replace(/^\uFEFF/,'');let a=[],r=[],v='',q=false,end=false;
+for(let i=0;i<=s.length;i++){
+let c=s[i]??'\n';
+if(q){if(c==='"'){if(s[i+1]==='"'){v+='"';i++}else{q=false;end=true}}else v+=c;continue}
+if(c===','||c==='\n'||c==='\r'){
+r.push(v);v='';end=false;if(r.length>100)throw Error('Too many columns (limit 100).');
+if(c!==','){if(c==='\r'&&s[i+1]==='\n')i++;if(r.length>1||r[0]!=='')a.push(r);r=[];if(a.length>10001)throw Error('More than 10,000 records.')}continue}
+if(end||c==='"'&&v)throw Error('Check quotes in record '+(a.length+1));
+if(c==='"')q=true;else v+=c
+}if(q)throw Error('Unclosed quote in record '+(a.length+1));return a}
+function show(s,t=''){title.textContent=s;result.textContent=t}
+function check(s,mode='File'){
+try{
+let [h=[],...data]=rows(s),missing=required.filter(k=>!h.includes(k));
+if(missing.length)return show('Check headers','Missing exact column names: '+missing.join(', ')+'. Use commas between columns.');
+if(h.includes('')||new Set(h).size!==h.length)return show('Check headers','Empty or duplicate column name.');
+if(!data.length)return show('No transactions');
+let seen=new Map(), count=0;show('Checking');
+data.forEach((r,i)=>{
+let get=k=>r[h.indexOf(k)]??'', notes=[], d=get('Date');
+if(r.length!==h.length)notes.push('Column count differs from header. Quote descriptions containing commas.');
+else{
+let iso=d.replace(' ','T')+'.000Z';
+if(!/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(d)||!Number.isFinite(Date.parse(iso))||new Date(iso).toISOString()!==iso)notes.push('Date — use a real date such as 2026-10-10 12:10:00.');
+for(let p of ['Sent','Received','Fee']){
+let a=get(p+' Amount'),c=get(p+' Currency');
+if(a&&!c.trim())notes.push(p+' Currency — add the ticker.');
+if(c&&!a)notes.push(p+' Amount — enter the amount.');
+if(a&&!/^\d+(\.\d+)?$/.test(a))notes.push(p+' Amount — use digits and a decimal point, e.g. 2.34.');
+if(c!==c.trim())notes.push(p+' Currency — check whitespace.');
+}
+if(!get('Sent Amount')&&!get('Received Amount'))notes.push('Fill a sent or received pair.');
+let key=JSON.stringify(r);if(seen.has(key))notes.push('Possible duplicate of record '+seen.get(key)+'. Review both.');else seen.set(key,i+2);
+}
+if(notes.length&&++count<=50){let node=document.createElement('article'),b=document.createElement('b');b.textContent='Record '+(i+2)+' · ';node.append(b,notes.join(' '));result.append(node)}
+});
+title.textContent=mode+' · '+data.length+' checked · '+count+' to review';
+result.append(count?(count>50?'Showing first 50. ':'')+'Header = record 1. Blank lines skipped.':'No issues found within the checks above.');
+}catch(e){show('Cannot read CSV',e.message)}}
+let seq=0;
+el('choose').onclick=()=>file.click();
+el('demo').onclick=()=>{seq++;file.value='';check(example,'Sample')};
+el('clearBtn').onclick=()=>{seq++;file.value='';show('Ready for a file')};
+file.onchange=async()=>{let f=file.files[0],id=++seq;if(!f)return;if(f.size>2000000)return show('File exceeds 2 MB');show('Reading locally');try{let raw=await f.arrayBuffer();if(id===seq)check(new TextDecoder('utf-8',{fatal:true}).decode(raw))}catch{if(id===seq)show('Check UTF-8 encoding')}}
+</script></html>
